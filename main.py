@@ -18,13 +18,10 @@ from game import MAIN
 # Initialize Pygame
 pygame.init()
 
-# Open surface window configuration with RESIZABLE flag enabled
-screen = pygame.display.set_mode((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.RESIZABLE)
-
-# Capture actual hardware screen size
-current_window_width, current_window_height = pygame.display.get_window_size()
-
-virtual_surface = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT))
+# Use SCALED | FULLSCREEN so Android runs edge-to-edge on GPU with no per-frame CPU smoothscale
+screen = pygame.display.set_mode((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
+current_window_width, current_window_height = screen.get_size()
+virtual_surface = screen
 scaled_rect = pygame.Rect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
 
 def recalculate_scale(window_w, window_h):
@@ -69,9 +66,7 @@ def run():
                 input_handled = False
 
             elif event.type == pygame.VIDEORESIZE:
-                current_window_width, current_window_height = event.w, event.h
-                screen = pygame.display.set_mode((current_window_width, current_window_height), pygame.RESIZABLE)
-                recalculate_scale(current_window_width, current_window_height)
+                pass
                 
             elif event.type == pygame.FINGERDOWN:
                 if main_game.is_game_over:
@@ -110,20 +105,11 @@ def run():
             elif event.type == pygame.FINGERUP:
                 touch_start_pos = None
 
-        # Clear both display horizons
-        screen.fill(COLOR_BG) 
-        virtual_surface.fill(COLOR_VIRTUAL) 
+        # Render directly onto the GPU-scaled virtual screen (no per-frame smoothscale!)
+        screen.fill(COLOR_VIRTUAL)
+        main_game.draw_elements(screen)
 
-        # Render components onto base surface
-        main_game.draw_elements(virtual_surface)
-        
-        # Scale components dynamically using transform pipeline
-        scaled_surface = pygame.transform.smoothscale(virtual_surface, (scaled_rect.width, scaled_rect.height))
-        
-        # Blit cleanly into centered layout coordinates
-        screen.blit(scaled_surface, scaled_rect.topleft)
-
-        pygame.display.update()
+        pygame.display.flip()
         clock.tick(FRAMERATE)
 
 if __name__ == '__main__':

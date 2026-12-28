@@ -20,17 +20,23 @@ icon.filename = %(source.dir)s/Graphics/icon.png
 icon.adaptive_foreground.filename = %(source.dir)s/Graphics/icon_fg.png
 icon.adaptive_background.filename = %(source.dir)s/Graphics/icon_bg.png
 
+# (str) Presplash of the application
+presplash.filename = %(source.dir)s/Graphics/presplash.png
+android.presplash_color = #6A941E
+
 # (str) Application versioning
 version = 1.0
 
 # (list) Application requirements
-requirements = python3==3.10.12,hostpython3==3.10.12,pygame
+requirements = python3==3.10.12,hostpython3==3.10.12,pygame-ce
+p4a.local_recipes = ./p4a-recipes
 
 # (str) Supported orientation (one of landscape, sensorLandscape, portrait or all)
 orientation = portrait
 
 # (bool) Indicate whether the screen should be fullscreen
 fullscreen = 1
+android.display_cutout = shortEdges
 
 # (int) Target Android API, should be as high as possible.
 android.api = 34
