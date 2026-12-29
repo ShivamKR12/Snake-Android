@@ -18,7 +18,7 @@ from settings import (
     COLOR_VIRTUAL, COLOR_GRASS, COLOR_SCORE_TEXT, resource_path
 )
 from game import MAIN
-from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch
+from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch, open_url
 
 pygame.init()
 screen = pygame.display.set_mode((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
@@ -64,6 +64,13 @@ sub_font = pygame.font.Font(font_path, 22)
 screen_state = 'MENU'  # 'MENU', 'SETTINGS', 'PLAYING', 'PAUSED'
 settings_return = 'MENU'
 menu_buttons = {}
+_social_icons = {}
+for _k in ('itch', 'github'):
+    try:
+        _s = pygame.image.load(resource_path(f'Graphics/social/{_k}.png')).convert_alpha()
+        _social_icons[_k] = pygame.transform.scale(_s, (56, 56))
+    except Exception:
+        pass
 touch_start_pos = None
 active_finger_id = None
 ignored_fingers = set()
@@ -136,6 +143,14 @@ def _draw_menu():
     _draw_meadow_btn("PLAY", pygame.Rect(cx - bw // 2, 260, bw, bh), bg=(112, 164, 34))
     _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 346, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
     _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 432, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
+    if 'itch' in _social_icons:
+        _ir = _social_icons['itch'].get_rect(center=(cx - 52, 540))
+        screen.blit(_social_icons['itch'], _ir)
+        menu_buttons['__ITCH__'] = _ir.inflate(14, 14)
+    if 'github' in _social_icons:
+        _gr = _social_icons['github'].get_rect(center=(cx + 52, 540))
+        screen.blit(_social_icons['github'], _gr)
+        menu_buttons['__GITHUB__'] = _gr.inflate(14, 14)
 
 
 def _draw_settings():
@@ -210,6 +225,10 @@ def _handle_menu_tap(pos):
                     screen_state = 'SETTINGS'
                 elif label == 'QUIT':
                     return 'quit'
+                elif label == '__ITCH__':
+                    open_url('https://shivamkr12.itch.io/')
+                elif label == '__GITHUB__':
+                    open_url('https://github.com/ShivamKR12/Snake-Android')
             elif screen_state == 'SETTINGS':
                 if label.startswith('SOUND:'):
                     settings['sound'] = not settings['sound']
@@ -233,6 +252,10 @@ def _handle_menu_tap(pos):
                     screen_state = 'MENU'
                 elif label == 'QUIT':
                     return 'quit'
+                elif label == '__ITCH__':
+                    open_url('https://shivamkr12.itch.io/')
+                elif label == '__GITHUB__':
+                    open_url('https://github.com/ShivamKR12/Snake-Android')
             return 'handled'
     return None
 
