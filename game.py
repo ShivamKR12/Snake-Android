@@ -13,9 +13,11 @@ class MAIN:
         self.fruit = FRUIT()
         self.is_game_over = False
         
-        self.game_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 25)
-        self.game_over_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 60)
-        self.sub_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 25)
+        self.game_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 33)
+        self.game_over_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 80)
+        self.sub_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 33)
+        self._go_overlay = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA)
+        self._go_overlay.fill((0, 0, 0, 150))
 
     def update(self):
         # Only update if the game is active AND the snake is moving
@@ -70,19 +72,17 @@ class MAIN:
         self.fruit.randomize()
         
     def draw_game_over_screen(self, surface):
-        # 1. Draw a dark semi-transparent overlay
-        overlay = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 150))
-        surface.blit(overlay, (0, 0))
+        # 1. Blit cached dark semi-transparent overlay
+        surface.blit(self._go_overlay, (0, 0))
 
         # 2. Draw "GAME OVER" text
         go_surf = self.game_over_font.render("GAME OVER", True, COLOR_RED)
-        go_rect = go_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 - 30))
+        go_rect = go_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 - 40))
         surface.blit(go_surf, go_rect)
 
         # 3. Draw "Tap to restart" subtext
         sub_surf = self.sub_font.render("Tap to restart", True, COLOR_WHITE)
-        sub_rect = sub_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 + 30))
+        sub_rect = sub_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 + 40))
         surface.blit(sub_surf, sub_rect)
         
     def draw_grass(self, surface):
@@ -101,12 +101,12 @@ class MAIN:
     def draw_score(self, surface):
         score_text = str(len(self.snake.body) - 3)
         score_surface = self.game_font.render(score_text, True, COLOR_SCORE_TEXT)
-        score_x = int(CELL_SIZE * CELL_NUMBER - 60)
-        score_y = int(CELL_SIZE * CELL_NUMBER - 40)
+        score_x = int(CELL_SIZE * CELL_NUMBER - 76)
+        score_y = int(CELL_SIZE * CELL_NUMBER - 52)
         score_rect = score_surface.get_rect(center=(score_x, score_y))
-        apple_rect = self.fruit.image.get_rect(midright=(score_rect.left, score_rect.centery))
-        bg_rect = pygame.Rect(apple_rect.left, apple_rect.top, apple_rect.width + score_rect.width + 6, apple_rect.height)
-        pygame.draw.rect(surface, COLOR_GRASS, bg_rect)
+        apple_rect = self.fruit.image.get_rect(midright=(score_rect.left - 4, score_rect.centery))
+        bg_rect = pygame.Rect(apple_rect.left - 6, apple_rect.top - 4, apple_rect.width + score_rect.width + 20, apple_rect.height + 8)
+        pygame.draw.rect(surface, COLOR_GRASS, bg_rect, border_radius=8)
         surface.blit(score_surface, score_rect)
         surface.blit(self.fruit.image, apple_rect)
-        pygame.draw.rect(surface, COLOR_SCORE_TEXT, bg_rect, 2)
+        pygame.draw.rect(surface, COLOR_SCORE_TEXT, bg_rect, 2, border_radius=8)

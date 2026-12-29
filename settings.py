@@ -1,17 +1,17 @@
 import os
 import sys
 
-# Define fixed virtual constants
-CELL_SIZE = 30
+# Define fixed virtual constants (native 1:1 pixel match for 40x40 sprites!)
+CELL_SIZE = 40
 CELL_NUMBER = 20
 FRAMERATE = 60
 
 # Virtual dimensions the game logic thinks it has
-VIRTUAL_WIDTH = CELL_NUMBER * CELL_SIZE   # 600
-VIRTUAL_HEIGHT = CELL_NUMBER * CELL_SIZE  # 600
+VIRTUAL_WIDTH = CELL_NUMBER * CELL_SIZE   # 800
+VIRTUAL_HEIGHT = CELL_NUMBER * CELL_SIZE  # 800
 
 # Input gestures
-SWIPE_THRESHOLD = 20
+SWIPE_THRESHOLD = 27
 
 # Colors
 COLOR_BG = (40, 40, 40)
