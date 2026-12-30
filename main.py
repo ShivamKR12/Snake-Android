@@ -1,12 +1,14 @@
 # main.py
 """
 Classic Snake for Android (pygame-ce):
-- Unique meadow/olive/apple-red Main Menu, Settings, Pause & Game Over flow
-- Persistent settings (Sound ON/OFF, Speed SLOW/NORMAL/FAST)
-- Bottom Android navigation-bar swipe guard (swiping up never steers/restarts!)
-- Full Android lifecycle & AudioManager audio focus/ducking
+- Native 1:1 40px sprites on a bigger, easier-to-read 14x14 (560x560) board
+- Seamless edge-to-edge meadow backdrop (zero black letterbox bars!)
+- Direction input queue (2-turn buffer) for snappy zero-dropped-swipe steering
+- Main Menu shows snake chasing the apple + glossy 3D tactile meadow UI
+- Full audio pack (crunch, click, gameover, looping BGM) & Android lifecycle
 """
 
+from collections import deque
 import json
 import os
 import sys
@@ -21,14 +23,27 @@ from game import MAIN
 from android_lifecycle import LifecycleManager, is_back_event, is_edge_touch, open_url
 
 pygame.init()
-screen = pygame.display.set_mode((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SCALED | pygame.FULLSCREEN)
-current_window_width, current_window_height = screen.get_size()
+_info = pygame.display.Info()
+_phys_w = _info.current_w if _info.current_w > 0 else 1080
+_phys_h = _info.current_h if _info.current_h > 0 else 2340
+if _phys_h >= _phys_w:
+    FULL_W = VIRTUAL_WIDTH
+    FULL_H = max(VIRTUAL_HEIGHT, int(round(VIRTUAL_WIDTH * (_phys_h / float(_phys_w)))))
+else:
+    FULL_H = VIRTUAL_HEIGHT
+    FULL_W = max(VIRTUAL_WIDTH, int(round(VIRTUAL_HEIGHT * (_phys_w / float(_phys_h)))))
+
+screen = pygame.display.set_mode((FULL_W, FULL_H), pygame.SCALED | pygame.FULLSCREEN)
+board_surf = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT)).convert()
+BOARD_OX = (FULL_W - VIRTUAL_WIDTH) // 2
+BOARD_OY = (FULL_H - VIRTUAL_HEIGHT) // 2
+
 clock = pygame.time.Clock()
 icon_img = pygame.image.load(resource_path('Graphics/icon.png')).convert_alpha()
 pygame.display.set_icon(icon_img)
 
 SETTINGS_PATH = os.path.join(os.path.expanduser("~"), ".snake_settings.json")
-SPEED_MS = {'SLOW': 200, 'NORMAL': 150, 'FAST': 105}
+SPEED_MS = {'SLOW': 195, 'NORMAL': 142, 'FAST': 98}
 
 
 def load_settings():
@@ -57,17 +72,37 @@ SCREEN_UPDATE = pygame.USEREVENT
 main_game = MAIN()
 
 font_path = resource_path('Font/PoetsenOne-Regular.ttf')
-title_font = pygame.font.Font(font_path, 104)
-btn_font = pygame.font.Font(font_path, 45)
-sub_font = pygame.font.Font(font_path, 30)
+title_font = pygame.font.Font(font_path, 78)
+btn_font = pygame.font.Font(font_path, 34)
+sub_font = pygame.font.Font(font_path, 22)
+
+# Pre-baked seamless meadow edge-to-edge backdrop (eliminates black bars!)
+_outer_bg = pygame.Surface((FULL_W, FULL_H)).convert()
+for _y in range(0, FULL_H, 40):
+    for _x in range(0, FULL_W, 40):
+        _col = (88, 122, 34) if ((_x // 40 + _y // 40) % 2 == 0) else (98, 134, 38)
+        pygame.draw.rect(_outer_bg, _col, (_x, _y, 40, 40))
+# Subtle soft dark vignette on top/bottom bands
+_band_dim = pygame.Surface((FULL_W, FULL_H), pygame.SRCALPHA, 32)
+_band_dim.fill((28, 44, 10, 88))
+_outer_bg.blit(_band_dim, (0, 0))
+# Crisp decorative moss/gold border around the centered playfield
+_frame_rect = pygame.Rect(BOARD_OX - 6, BOARD_OY - 6, VIRTUAL_WIDTH + 12, VIRTUAL_HEIGHT + 12)
+pygame.draw.rect(_outer_bg, (44, 66, 16), _frame_rect, 0, 14)
+pygame.draw.rect(_outer_bg, (186, 214, 92), _frame_rect, 3, 14)
 
 _menu_shade = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA, 32)
-_menu_shade.fill((48, 72, 18, 120))
+_menu_shade.fill((48, 72, 18, 118))
 _settings_shade = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA, 32)
 _settings_shade.fill((34, 52, 12, 175))
 _pause_shade = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA, 32)
 _pause_shade.fill((20, 32, 8, 185))
-_menu_apple = pygame.transform.smoothscale(main_game.fruit.image, (72, 72))
+
+# Main menu hero duo: snake head (with body/tail) on the left chasing the apple on the right!
+_menu_apple = pygame.transform.smoothscale(main_game.fruit.image, (58, 58))
+_menu_head = pygame.transform.smoothscale(main_game.snake.head_right, (58, 58))
+_menu_body = pygame.transform.smoothscale(main_game.snake.body_horizontal, (58, 58))
+_menu_tail = pygame.transform.smoothscale(main_game.snake.tail_left, (58, 58))
 
 screen_state = 'MENU'  # 'MENU', 'SETTINGS', 'PLAYING', 'PAUSED'
 settings_return = 'MENU'
@@ -76,7 +111,7 @@ _social_icons = {}
 for _k in ('itch', 'github'):
     try:
         _s = pygame.image.load(resource_path(f'Graphics/social/{_k}.png')).convert_alpha()
-        _social_icons[_k] = pygame.transform.scale(_s, (74, 74))
+        _social_icons[_k] = pygame.transform.scale(_s, (56, 56))
     except Exception:
         pass
 extra_sounds = {}
@@ -85,12 +120,30 @@ for _sn, _fn in (('click', 'click.ogg'), ('gameover', 'gameover.ogg'), ('bgm', '
         extra_sounds[_sn] = pygame.mixer.Sound(resource_path(f'Sound/{_fn}'))
     except Exception:
         pass
+
 _pressed_pos = None
 _was_game_over = False
+_dir_queue = deque(maxlen=2)
 touch_start_pos = None
 active_finger_id = None
 ignored_fingers = set()
-input_handled = False
+
+
+def _to_board_pos(event):
+    """Unified touch/mouse coordinate converter into the 560x560 board surface."""
+    if hasattr(event, 'x') and hasattr(event, 'y'):
+        return (event.x * FULL_W - BOARD_OX, event.y * FULL_H - BOARD_OY)
+    return (event.pos[0] - BOARD_OX, event.pos[1] - BOARD_OY)
+
+
+def _queue_direction(new_dir):
+    ref_dir = _dir_queue[-1] if _dir_queue else main_game.snake.direction
+    # Ignore duplicates or immediate 180-degree reversals
+    if new_dir == ref_dir:
+        return
+    if ref_dir != Vector2(0, 0) and new_dir == -ref_dir:
+        return
+    _dir_queue.append(new_dir)
 
 
 def apply_audio():
@@ -119,10 +172,12 @@ def set_game_timer(active):
 
 
 def _on_pause():
-    global touch_start_pos, active_finger_id
+    global touch_start_pos, active_finger_id, _pressed_pos
     touch_start_pos = None
     active_finger_id = None
+    _pressed_pos = None
     ignored_fingers.clear()
+    _dir_queue.clear()
     set_game_timer(False)
     save_settings(settings)
 
@@ -148,117 +203,129 @@ if 'bgm' in extra_sounds:
 
 def _draw_meadow_btn(label, rect, bg=(122, 168, 42), border=(46, 68, 18), text_col=(255, 255, 240)):
     pressed = bool(_pressed_pos and rect.collidepoint(_pressed_pos))
-    elev = 5
+    elev = 4
     if pressed:
         face = rect.move(0, elev)
         bg_c = tuple(min(255, c + 22) for c in bg)
     else:
-        pygame.draw.rect(screen, border, rect.move(0, elev), 0, 18)
+        pygame.draw.rect(board_surf, border, rect.move(0, elev), 0, 14)
         face = rect
         bg_c = bg
-    pygame.draw.rect(screen, bg_c, face, 0, 18)
-    # Sunlit meadow top sheen
-    sheen = pygame.Rect(face.left + 10, face.top + 5, max(1, face.width - 20), max(4, face.height // 3))
-    pygame.draw.rect(screen, tuple(min(255, c + 26) for c in bg_c), sheen, 0, 12)
-    pygame.draw.rect(screen, border, face, 4, 18)
+    pygame.draw.rect(board_surf, bg_c, face, 0, 14)
+    sheen = pygame.Rect(face.left + 8, face.top + 4, max(1, face.width - 16), max(3, face.height // 3))
+    pygame.draw.rect(board_surf, tuple(min(255, c + 26) for c in bg_c), sheen, 0, 10)
+    pygame.draw.rect(board_surf, border, face, 3, 14)
     txt = btn_font.render(label, True, text_col)
-    screen.blit(txt, txt.get_rect(center=face.center))
+    board_surf.blit(txt, txt.get_rect(center=face.center))
     menu_buttons[label] = rect
 
 
+def _present():
+    screen.blit(_outer_bg, (0, 0))
+    screen.blit(board_surf, (BOARD_OX, BOARD_OY))
+
+
 def _draw_menu():
-    # Live green meadow checkered backdrop (unique classic Snake look!)
-    screen.fill(COLOR_VIRTUAL)
-    main_game.draw_grass(screen)
-    screen.blit(_menu_shade, (0, 0))
+    board_surf.fill(COLOR_VIRTUAL)
+    main_game.draw_grass(board_surf)
+    board_surf.blit(_menu_shade, (0, 0))
 
     cx = VIRTUAL_WIDTH // 2
     t_sh = title_font.render("SNAKE", True, (40, 62, 14))
     t_fg = title_font.render("SNAKE", True, (255, 250, 224))
-    tr = t_fg.get_rect(center=(cx, 170))
-    screen.blit(t_sh, tr.move(5, 5))
-    screen.blit(t_fg, tr)
+    tr = t_fg.get_rect(center=(cx, 92))
+    board_surf.blit(t_sh, tr.move(4, 4))
+    board_surf.blit(t_fg, tr)
 
-    # Apple emblem under title
-    screen.blit(_menu_apple, _menu_apple.get_rect(center=(cx, 264)))
+    # Snake on the left chasing the apple slightly to the right!
+    hy = 178
+    board_surf.blit(_menu_tail, _menu_tail.get_rect(center=(cx - 122, hy)))
+    board_surf.blit(_menu_body, _menu_body.get_rect(center=(cx - 68, hy)))
+    board_surf.blit(_menu_head, _menu_head.get_rect(center=(cx - 14, hy)))
+    board_surf.blit(_menu_apple, _menu_apple.get_rect(center=(cx + 88, hy)))
 
     menu_buttons.clear()
-    bw, bh = 374, 86
-    _draw_meadow_btn("PLAY", pygame.Rect(cx - bw // 2, 346, bw, bh), bg=(112, 164, 34))
-    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 460, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
-    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 574, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
+    bw, bh = 276, 62
+    _draw_meadow_btn("PLAY", pygame.Rect(cx - bw // 2, 240, bw, bh), bg=(112, 164, 34))
+    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 320, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
+    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 400, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
     if 'itch' in _social_icons:
-        _ir = _social_icons['itch'].get_rect(center=(cx - 70, 720))
-        screen.blit(_social_icons['itch'], _ir)
-        menu_buttons['__ITCH__'] = _ir.inflate(18, 18)
+        _ir = _social_icons['itch'].get_rect(center=(cx - 52, 506))
+        board_surf.blit(_social_icons['itch'], _ir)
+        menu_buttons['__ITCH__'] = _ir.inflate(16, 16)
     if 'github' in _social_icons:
-        _gr = _social_icons['github'].get_rect(center=(cx + 70, 720))
-        screen.blit(_social_icons['github'], _gr)
-        menu_buttons['__GITHUB__'] = _gr.inflate(18, 18)
+        _gr = _social_icons['github'].get_rect(center=(cx + 52, 506))
+        board_surf.blit(_social_icons['github'], _gr)
+        menu_buttons['__GITHUB__'] = _gr.inflate(16, 16)
+    _present()
 
 
 def _draw_settings():
-    screen.fill(COLOR_VIRTUAL)
-    main_game.draw_grass(screen)
-    screen.blit(_settings_shade, (0, 0))
+    board_surf.fill(COLOR_VIRTUAL)
+    main_game.draw_grass(board_surf)
+    board_surf.blit(_settings_shade, (0, 0))
 
     cx = VIRTUAL_WIDTH // 2
-    card = pygame.Rect(cx - 280, 118, 560, 564)
-    pygame.draw.rect(screen, (242, 244, 214), card, 0, 26)
-    pygame.draw.rect(screen, (54, 78, 20), card, 5, 26)
+    card = pygame.Rect(cx - 210, 72, 420, 416)
+    pygame.draw.rect(board_surf, (242, 244, 214), card, 0, 20)
+    pygame.draw.rect(board_surf, (54, 78, 20), card, 4, 20)
 
     t = btn_font.render("SETTINGS", True, (46, 68, 18))
-    screen.blit(t, t.get_rect(center=(cx, 194)))
+    board_surf.blit(t, t.get_rect(center=(cx, 128)))
 
     menu_buttons.clear()
-    bw, bh = 440, 86
-    _draw_meadow_btn(f"SOUND: {'ON' if settings['sound'] else 'OFF'}", pygame.Rect(cx - bw // 2, 270, bw, bh))
-    _draw_meadow_btn(f"SPEED: {settings['speed']}", pygame.Rect(cx - bw // 2, 382, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
-    _draw_meadow_btn("BACK", pygame.Rect(cx - 160, 528, 320, 80), bg=(92, 118, 42))
+    bw, bh = 330, 64
+    _draw_meadow_btn(f"SOUND: {'ON' if settings['sound'] else 'OFF'}", pygame.Rect(cx - bw // 2, 182, bw, bh))
+    _draw_meadow_btn(f"SPEED: {settings['speed']}", pygame.Rect(cx - bw // 2, 266, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
+    _draw_meadow_btn("BACK", pygame.Rect(cx - 120, 382, 240, 60), bg=(92, 118, 42))
+    _present()
 
 
 def _draw_pause():
-    screen.fill(COLOR_VIRTUAL)
-    main_game.draw_elements(screen)
-    screen.blit(_pause_shade, (0, 0))
+    board_surf.fill(COLOR_VIRTUAL)
+    main_game.draw_elements(board_surf)
+    board_surf.blit(_pause_shade, (0, 0))
 
     cx = VIRTUAL_WIDTH // 2
     t = title_font.render("PAUSED", True, (255, 250, 224))
-    screen.blit(t, t.get_rect(center=(cx, 166)))
+    board_surf.blit(t, t.get_rect(center=(cx, 108)))
 
     menu_buttons.clear()
-    bw, bh = 374, 80
-    _draw_meadow_btn("RESUME", pygame.Rect(cx - bw // 2, 278, bw, bh), bg=(112, 164, 34))
-    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 382, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
-    _draw_meadow_btn("MAIN MENU", pygame.Rect(cx - bw // 2, 486, bw, bh), bg=(104, 134, 62))
-    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 590, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
+    bw, bh = 276, 58
+    _draw_meadow_btn("RESUME", pygame.Rect(cx - bw // 2, 186, bw, bh), bg=(112, 164, 34))
+    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 262, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
+    _draw_meadow_btn("MAIN MENU", pygame.Rect(cx - bw // 2, 338, bw, bh), bg=(104, 134, 62))
+    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 414, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
+    _present()
 
 
 def _draw_play():
-    screen.fill(COLOR_VIRTUAL)
-    main_game.draw_elements(screen)
-    # Subtle top-left pause pill
-    rect = pygame.Rect(18, 18, 90, 48)
-    pygame.draw.rect(screen, (54, 78, 20), rect, 0, 16)
-    pygame.draw.rect(screen, (242, 244, 214), rect, 3, 16)
+    board_surf.fill(COLOR_VIRTUAL)
+    main_game.draw_elements(board_surf)
+    # Crisp top-left pause pill
+    rect = pygame.Rect(12, 12, 68, 36)
+    pygame.draw.rect(board_surf, (54, 78, 20), rect, 0, 12)
+    pygame.draw.rect(board_surf, (242, 244, 214), rect, 2, 12)
     lbl = sub_font.render("II", True, (255, 255, 240))
-    screen.blit(lbl, lbl.get_rect(center=rect.center))
+    board_surf.blit(lbl, lbl.get_rect(center=rect.center))
     menu_buttons.clear()
     menu_buttons['PAUSE_PILL'] = rect
     if main_game.is_game_over:
         cx = VIRTUAL_WIDTH // 2
-        _draw_meadow_btn("RETRY", pygame.Rect(cx - 168, VIRTUAL_HEIGHT // 2 + 86, 158, 70), bg=(112, 164, 34))
-        _draw_meadow_btn("MENU", pygame.Rect(cx + 10, VIRTUAL_HEIGHT // 2 + 86, 158, 70), bg=(184, 150, 64), border=(78, 56, 18))
+        _draw_meadow_btn("RETRY", pygame.Rect(cx - 128, VIRTUAL_HEIGHT // 2 + 68, 120, 52), bg=(112, 164, 34))
+        _draw_meadow_btn("MENU", pygame.Rect(cx + 8, VIRTUAL_HEIGHT // 2 + 68, 120, 52), bg=(184, 150, 64), border=(78, 56, 18))
+    _present()
 
 
 def _handle_menu_tap(pos):
     global screen_state, settings_return, _was_game_over
     for label, rect in list(menu_buttons.items()):
-        if rect.collidepoint(pos):
+        if rect.inflate(10, 10).collidepoint(pos):
             _play_sfx('click')
             if screen_state == 'MENU':
                 if label == 'PLAY':
                     main_game.restart()
+                    _dir_queue.clear()
                     _was_game_over = False
                     screen_state = 'PLAYING'
                     set_game_timer(True)
@@ -303,7 +370,7 @@ def _handle_menu_tap(pos):
 
 
 def run():
-    global touch_start_pos, active_finger_id, input_handled, screen_state, settings_return, _pressed_pos, _was_game_over
+    global touch_start_pos, active_finger_id, screen_state, settings_return, _pressed_pos, _was_game_over
 
     while True:
         res = lifecycle.wait_if_paused(screen, clock, redraw_fn=_draw_play if screen_state == 'PLAYING' else _draw_menu)
@@ -337,20 +404,20 @@ def run():
                 continue
 
             if screen_state in ('MENU', 'SETTINGS', 'PAUSED'):
-                if event.type == pygame.FINGERDOWN and not is_edge_touch(event, bottom_margin=0.06, top_margin=0.03):
-                    _pressed_pos = (event.x * VIRTUAL_WIDTH, event.y * VIRTUAL_HEIGHT)
+                if event.type == pygame.FINGERDOWN and not is_edge_touch(event, bottom_margin=0.05, top_margin=0.02):
+                    _pressed_pos = _to_board_pos(event)
                 elif event.type == pygame.MOUSEBUTTONDOWN and not getattr(event, 'touch', False):
-                    _pressed_pos = event.pos
-                elif event.type == pygame.FINGERUP and not is_edge_touch(event, bottom_margin=0.06, top_margin=0.03):
+                    _pressed_pos = _to_board_pos(event)
+                elif event.type == pygame.FINGERUP and not is_edge_touch(event, bottom_margin=0.05, top_margin=0.02):
                     _pressed_pos = None
-                    if _handle_menu_tap((event.x * VIRTUAL_WIDTH, event.y * VIRTUAL_HEIGHT)) == 'quit':
+                    if _handle_menu_tap(_to_board_pos(event)) == 'quit':
                         save_settings(settings)
                         lifecycle.shutdown()
                         pygame.quit()
                         sys.exit()
                 elif event.type == pygame.MOUSEBUTTONUP and not getattr(event, 'touch', False):
                     _pressed_pos = None
-                    if _handle_menu_tap(event.pos) == 'quit':
+                    if _handle_menu_tap(_to_board_pos(event)) == 'quit':
                         save_settings(settings)
                         lifecycle.shutdown()
                         pygame.quit()
@@ -358,70 +425,70 @@ def run():
                 continue
 
             if event.type == SCREEN_UPDATE and not lifecycle.paused:
+                if _dir_queue:
+                    main_game.snake.direction = _dir_queue.popleft()
                 main_game.update()
                 if main_game.is_game_over and not _was_game_over:
                     _was_game_over = True
                     _play_sfx('gameover')
                 elif not main_game.is_game_over:
                     _was_game_over = False
-                input_handled = False
+
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_UP: _queue_direction(Vector2(0, -1))
+                elif event.key == pygame.K_DOWN: _queue_direction(Vector2(0, 1))
+                elif event.key == pygame.K_LEFT: _queue_direction(Vector2(-1, 0))
+                elif event.key == pygame.K_RIGHT: _queue_direction(Vector2(1, 0))
 
             elif event.type == pygame.FINGERDOWN:
-                # Ignore touches in Android bottom nav-bar / top status-bar gesture zones
-                if is_edge_touch(event, bottom_margin=0.14, top_margin=0.04):
+                if is_edge_touch(event, bottom_margin=0.09, top_margin=0.03):
                     ignored_fingers.add(event.finger_id)
                     continue
+                bx, by = _to_board_pos(event)
+                _pressed_pos = (bx, by)
 
-                raw_x = event.x * current_window_width
-                raw_y = event.y * current_window_height
-
-                if menu_buttons.get('PAUSE_PILL') and menu_buttons['PAUSE_PILL'].inflate(14, 14).collidepoint(raw_x, raw_y):
+                if menu_buttons.get('PAUSE_PILL') and menu_buttons['PAUSE_PILL'].inflate(18, 18).collidepoint(bx, by):
+                    _play_sfx('click')
                     screen_state = 'PAUSED'
                     set_game_timer(False)
+                    _pressed_pos = None
                     ignored_fingers.add(event.finger_id)
                     continue
 
                 if main_game.is_game_over:
-                    if menu_buttons.get('RETRY') and menu_buttons['RETRY'].collidepoint(raw_x, raw_y):
+                    if menu_buttons.get('RETRY') and menu_buttons['RETRY'].inflate(10, 10).collidepoint(bx, by):
+                        _play_sfx('click')
                         main_game.restart()
-                    elif menu_buttons.get('MENU') and menu_buttons['MENU'].collidepoint(raw_x, raw_y):
+                        _dir_queue.clear()
+                        _was_game_over = False
+                    elif menu_buttons.get('MENU') and menu_buttons['MENU'].inflate(10, 10).collidepoint(bx, by):
+                        _play_sfx('click')
                         set_game_timer(False)
                         screen_state = 'MENU'
+                    _pressed_pos = None
                     ignored_fingers.add(event.finger_id)
                     continue
 
                 if active_finger_id is None:
                     active_finger_id = event.finger_id
-                    touch_start_pos = Vector2(raw_x, raw_y)
+                    touch_start_pos = Vector2(bx, by)
 
             elif event.type == pygame.FINGERMOTION:
                 if event.finger_id in ignored_fingers:
                     continue
                 if event.finger_id == active_finger_id and touch_start_pos is not None:
-                    raw_x = event.x * current_window_width
-                    raw_y = event.y * current_window_height
-                    current_pos = Vector2(raw_x, raw_y)
-                    delta = current_pos - touch_start_pos
-
-                    if delta.length() > SWIPE_THRESHOLD:
-                        if not input_handled:
-                            if abs(delta.x) > abs(delta.y):
-                                if delta.x > 0 and main_game.snake.direction.x != -1:
-                                    main_game.snake.direction = Vector2(1, 0)
-                                    input_handled = True
-                                elif delta.x < 0 and main_game.snake.direction.x != 1:
-                                    main_game.snake.direction = Vector2(-1, 0)
-                                    input_handled = True
-                            else:
-                                if delta.y > 0 and main_game.snake.direction.y != -1:
-                                    main_game.snake.direction = Vector2(0, 1)
-                                    input_handled = True
-                                elif delta.y < 0 and main_game.snake.direction.y != 1:
-                                    main_game.snake.direction = Vector2(0, -1)
-                                    input_handled = True
-                        touch_start_pos = current_pos
+                    bx, by = _to_board_pos(event)
+                    cur = Vector2(bx, by)
+                    delta = cur - touch_start_pos
+                    if delta.length() >= SWIPE_THRESHOLD:
+                        if abs(delta.x) > abs(delta.y):
+                            _queue_direction(Vector2(1, 0) if delta.x > 0 else Vector2(-1, 0))
+                        else:
+                            _queue_direction(Vector2(0, 1) if delta.y > 0 else Vector2(0, -1))
+                        touch_start_pos = cur
 
             elif event.type == pygame.FINGERUP:
+                _pressed_pos = None
                 if event.finger_id in ignored_fingers:
                     ignored_fingers.discard(event.finger_id)
                     continue

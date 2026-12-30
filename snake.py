@@ -4,7 +4,7 @@ from settings import CELL_SIZE, resource_path
 
 class SNAKE:
     def __init__(self):
-        self.body = [Vector2(5, 10), Vector2(4, 10), Vector2(3, 10)]
+        self.body = [Vector2(5, 7), Vector2(4, 7), Vector2(3, 7)]
         self.direction = Vector2(0, 0)
         self.new_block = False
 
@@ -98,5 +98,5 @@ class SNAKE:
         self.crunch_sound.play()
 
     def reset(self):
-        self.body = [Vector2(5, 10), Vector2(4, 10), Vector2(3, 10)]
+        self.body = [Vector2(5, 7), Vector2(4, 7), Vector2(3, 7)]
         self.direction = Vector2(0, 0)

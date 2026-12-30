@@ -8,6 +8,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and vers
 ### Added
 - Complete version control & release governance (`.gitignore`, `.gitattributes`, `VERSIONING.md`, `CONTRIBUTING.md`, `CHANGELOG.md`).
 
+## [2.2.0] - 2026-12-30
+
+### Added & Changed
+- Added seamless edge-to-edge meadow checkerboard outer backdrop with moss/gold frame around the playfield (zero black bars).
+- Updated Main Menu hero graphic to show the snake (tail, body, head) chasing the apple on the right.
+- Scaled up board readability to a bigger, crisper 1:1 `14x14` (`560x560`, `40px` cell) layout.
+- Added a 2-turn `deque` direction queue and unified `_to_board_pos()` coordinate mapping to eliminate dropped rapid turns and sluggish touch response.
+
 ## [2.1.0] - 2026-12-30
 
 ### Changed & Added
