@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">Snake</h1>
-<p align="center"><b>Grow Long. Stay Sharp.</b></p>
+<p align="center"><b>Grow Long. Stay Sharp. Classic Meadow Arcade.</b></p>
 
 <p align="center">
   <a href="https://shivamkr12.itch.io/snake"><img src="https://img.shields.io/badge/Download_on-itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="itch.io"/></a>
@@ -12,10 +12,14 @@
   <img src="https://img.shields.io/badge/Built_with-pygame--ce_2.5.7-4B8BBE?style=for-the-badge&logo=python&logoColor=white" alt="pygame-ce"/>
 </p>
 
+**Available Platforms:** Android & Desktop (Windows)
+
+> **Unsigned Desktop Build Notice:** Desktop builds are unsigned — Windows may show a SmartScreen warning. Choose **More info → Run anyway**, or inspect the source code on GitHub.
+
 ## Gameplay Preview
 
 <p align="center">
-  <img src="store_assets/gifs/gameplay.gif" alt="Snake Gameplay GIF" width="320"/>
+  <img src="store_assets/gifs/gameplay.gif" alt="Snake Gameplay GIF" width="300"/>
 </p>
 
 ## Screenshots
@@ -24,35 +28,29 @@
 
 ## Features
 
-- Clean checkered meadow visuals with crisp custom snake sprites and crunch SFX
-- Three selectable speeds (**SLOW**, **NORMAL**, **FAST**) and Sound toggle in Settings
-- Bottom Android navigation-bar swipe guard so pulling up nav never turns the snake
-- Instant Retry / Menu game-over flow and Pause menu
-- AudioManager focus/ducking and low-CPU background pause
+- Native **1:1 `40×40` cell alignment** (`800×800` virtual board, `v2.1.0`) — zero sprite overflow or resampling blur
+- Glossy sunlit meadow 3D tactile buttons with press-sink feel & cached semi-transparent overlays (`v2.1.0`)
+- Full audio pack (`v2.1.0`): `crunch.wav`, `click.ogg`, `gameover.ogg`, and looping arcade `bgm.ogg`
+- Speed modes (`SLOW` / `NORMAL` / `FAST`) + Android bottom navigation-bar swipe guard
 
 ## Controls
 
-Swipe up, down, left, or right in the playfield to steer. Tap **II** in the top-left to pause.
-
-## Publication Assets
-
-All ready-to-upload store materials live in [`store_assets/`](store_assets/):
-- `banners/itch_cover_630x500.png` — itch.io cover image
-- `banners/playstore_feature_1024x500.png` — Google Play Store feature graphic
-- `banners/github_banner_1280x480.png` — GitHub hero banner
-- `videos/showcase.mp4` — trimmed H.264 gameplay showcase trailer
-- `gifs/gameplay.gif` — optimized animated gameplay preview
-- `screenshots/` — clean live Android device captures
-- `PUBLISHING_COPY.md` — ready-to-paste itch.io & Play Store descriptions and tags
+Swipe up, down, left, or right inside the board to steer. Tap **II** (top-left) or press **Back** to pause.
 
 ## Build from Source
 
-Built automatically with **Buildozer + custom `pygame-ce 2.5.7` recipe + 2-tier GitHub Actions caching** (~2–3 min per cached push).
+Built automatically via GitHub Actions with **Buildozer + custom `pygame-ce 2.5.7` recipe + 2-tier caching** (~2–3 min per cached push).
 
 ```bash
 pip install buildozer
 buildozer -v android debug
 ```
+
+## Version Control & Contributing
+
+- [`VERSIONING.md`](VERSIONING.md) — complete SemVer, branching, commit, secret hygiene, and release rules
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — pull request & local verification workflow
+- [`CHANGELOG.md`](CHANGELOG.md) — release history (`v2.1.0`, `v2.0.0`, `v1.0.0`)
 
 ## More Games & Source
 
