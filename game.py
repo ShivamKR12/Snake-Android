@@ -17,7 +17,7 @@ class MAIN:
         self.game_over_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 62)
         self.sub_font = pygame.font.Font(resource_path('Font/PoetsenOne-Regular.ttf'), 26)
         self._go_overlay = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA)
-        self._go_overlay.fill((0, 0, 0, 150))
+        self._go_overlay.fill((236, 246, 212, 182))
 
     def update(self):
         # Only update if the game is active AND the snake is moving
@@ -75,14 +75,16 @@ class MAIN:
         # 1. Blit cached dark semi-transparent overlay
         surface.blit(self._go_overlay, (0, 0))
 
-        # 2. Draw "GAME OVER" text
+        # 2. Draw "GAME OVER" text with crisp white outline
+        go_sh = self.game_over_font.render("GAME OVER", True, COLOR_WHITE)
         go_surf = self.game_over_font.render("GAME OVER", True, COLOR_RED)
         go_rect = go_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 - 40))
+        surface.blit(go_sh, go_rect.move(3, 3))
         surface.blit(go_surf, go_rect)
 
         # 3. Draw "Tap to restart" subtext
-        sub_surf = self.sub_font.render("Tap to restart", True, COLOR_WHITE)
-        sub_rect = sub_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 + 40))
+        sub_surf = self.sub_font.render("Tap to restart", True, (52, 92, 26))
+        sub_rect = sub_surf.get_rect(center=(VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT / 2 + 34))
         surface.blit(sub_surf, sub_rect)
         
     def draw_grass(self, surface):

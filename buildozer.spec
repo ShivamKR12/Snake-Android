@@ -25,7 +25,7 @@ presplash.filename = %(source.dir)s/Graphics/presplash.png
 android.presplash_color = #12170C
 
 # (str) Application versioning
-version = 1.0
+version = 2.3.0
 
 # (list) Application requirements
 requirements = python3==3.10.12,hostpython3==3.10.12,pygame-ce,pyjnius

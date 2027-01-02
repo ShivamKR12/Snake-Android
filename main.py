@@ -76,27 +76,23 @@ title_font = pygame.font.Font(font_path, 78)
 btn_font = pygame.font.Font(font_path, 34)
 sub_font = pygame.font.Font(font_path, 22)
 
-# Pre-baked seamless meadow edge-to-edge backdrop (eliminates black bars!)
+# Pre-baked seamless bright sunlit meadow edge-to-edge backdrop (zero dark bars, zero gold!)
 _outer_bg = pygame.Surface((FULL_W, FULL_H)).convert()
 for _y in range(0, FULL_H, 40):
     for _x in range(0, FULL_W, 40):
-        _col = (88, 122, 34) if ((_x // 40 + _y // 40) % 2 == 0) else (98, 134, 38)
+        _col = (154, 198, 56) if ((_x // 40 + _y // 40) % 2 == 0) else (164, 206, 62)
         pygame.draw.rect(_outer_bg, _col, (_x, _y, 40, 40))
-# Subtle soft dark vignette on top/bottom bands
-_band_dim = pygame.Surface((FULL_W, FULL_H), pygame.SRCALPHA, 32)
-_band_dim.fill((28, 44, 10, 88))
-_outer_bg.blit(_band_dim, (0, 0))
-# Crisp decorative moss/gold border around the centered playfield
+# Crisp light cream-meadow border around the centered playfield
 _frame_rect = pygame.Rect(BOARD_OX - 6, BOARD_OY - 6, VIRTUAL_WIDTH + 12, VIRTUAL_HEIGHT + 12)
-pygame.draw.rect(_outer_bg, (44, 66, 16), _frame_rect, 0, 14)
-pygame.draw.rect(_outer_bg, (186, 214, 92), _frame_rect, 3, 14)
+pygame.draw.rect(_outer_bg, (244, 250, 224), _frame_rect, 0, 14)
+pygame.draw.rect(_outer_bg, (94, 146, 40), _frame_rect, 3, 14)
 
 _menu_shade = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA, 32)
-_menu_shade.fill((48, 72, 18, 118))
+_menu_shade.fill((240, 249, 218, 128))
 _settings_shade = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA, 32)
-_settings_shade.fill((34, 52, 12, 175))
+_settings_shade.fill((236, 246, 212, 168))
 _pause_shade = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT), pygame.SRCALPHA, 32)
-_pause_shade.fill((20, 32, 8, 185))
+_pause_shade.fill((234, 246, 210, 174))
 
 # Main menu hero duo: snake head (with body/tail) on the left chasing the apple on the right!
 _menu_apple = pygame.transform.smoothscale(main_game.fruit.image, (58, 58))
@@ -201,19 +197,20 @@ if 'bgm' in extra_sounds:
         pass
 
 
-def _draw_meadow_btn(label, rect, bg=(122, 168, 42), border=(46, 68, 18), text_col=(255, 255, 240)):
+def _draw_meadow_btn(label, rect, bg=(96, 168, 42), border=(255, 255, 255), text_col=(255, 255, 255)):
     pressed = bool(_pressed_pos and rect.collidepoint(_pressed_pos))
     elev = 4
+    lip = tuple(max(0, c - 36) for c in bg)
     if pressed:
         face = rect.move(0, elev)
-        bg_c = tuple(min(255, c + 22) for c in bg)
+        bg_c = tuple(min(255, c + 18) for c in bg)
     else:
-        pygame.draw.rect(board_surf, border, rect.move(0, elev), 0, 14)
+        pygame.draw.rect(board_surf, lip, rect.move(0, elev), 0, 14)
         face = rect
         bg_c = bg
     pygame.draw.rect(board_surf, bg_c, face, 0, 14)
     sheen = pygame.Rect(face.left + 8, face.top + 4, max(1, face.width - 16), max(3, face.height // 3))
-    pygame.draw.rect(board_surf, tuple(min(255, c + 26) for c in bg_c), sheen, 0, 10)
+    pygame.draw.rect(board_surf, tuple(min(255, c + 24) for c in bg_c), sheen, 0, 10)
     pygame.draw.rect(board_surf, border, face, 3, 14)
     txt = btn_font.render(label, True, text_col)
     board_surf.blit(txt, txt.get_rect(center=face.center))
@@ -231,10 +228,11 @@ def _draw_menu():
     board_surf.blit(_menu_shade, (0, 0))
 
     cx = VIRTUAL_WIDTH // 2
-    t_sh = title_font.render("SNAKE", True, (40, 62, 14))
-    t_fg = title_font.render("SNAKE", True, (255, 250, 224))
+    t_sh = title_font.render("SNAKE", True, (255, 255, 255))
+    t_fg = title_font.render("SNAKE", True, (216, 62, 48))
     tr = t_fg.get_rect(center=(cx, 92))
-    board_surf.blit(t_sh, tr.move(4, 4))
+    for ox, oy in ((-3, 0), (3, 0), (0, -3), (0, 3)):
+        board_surf.blit(t_sh, tr.move(ox, oy))
     board_surf.blit(t_fg, tr)
 
     # Snake on the left chasing the apple slightly to the right!
@@ -246,9 +244,9 @@ def _draw_menu():
 
     menu_buttons.clear()
     bw, bh = 276, 62
-    _draw_meadow_btn("PLAY", pygame.Rect(cx - bw // 2, 240, bw, bh), bg=(112, 164, 34))
-    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 320, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
-    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 400, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
+    _draw_meadow_btn("PLAY", pygame.Rect(cx - bw // 2, 240, bw, bh), bg=(96, 168, 42))
+    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 320, bw, bh), bg=(68, 154, 198))
+    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 400, bw, bh), bg=(224, 82, 66))
     if 'itch' in _social_icons:
         _ir = _social_icons['itch'].get_rect(center=(cx - 52, 506))
         board_surf.blit(_social_icons['itch'], _ir)
@@ -267,17 +265,18 @@ def _draw_settings():
 
     cx = VIRTUAL_WIDTH // 2
     card = pygame.Rect(cx - 210, 72, 420, 416)
-    pygame.draw.rect(board_surf, (242, 244, 214), card, 0, 20)
-    pygame.draw.rect(board_surf, (54, 78, 20), card, 4, 20)
+    pygame.draw.rect(board_surf, (158, 190, 108), card.move(0, 5), 0, 20)
+    pygame.draw.rect(board_surf, (248, 253, 232), card, 0, 20)
+    pygame.draw.rect(board_surf, (88, 148, 40), card, 4, 20)
 
-    t = btn_font.render("SETTINGS", True, (46, 68, 18))
+    t = btn_font.render("SETTINGS", True, (52, 92, 26))
     board_surf.blit(t, t.get_rect(center=(cx, 128)))
 
     menu_buttons.clear()
     bw, bh = 330, 64
-    _draw_meadow_btn(f"SOUND: {'ON' if settings['sound'] else 'OFF'}", pygame.Rect(cx - bw // 2, 182, bw, bh))
-    _draw_meadow_btn(f"SPEED: {settings['speed']}", pygame.Rect(cx - bw // 2, 266, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
-    _draw_meadow_btn("BACK", pygame.Rect(cx - 120, 382, 240, 60), bg=(92, 118, 42))
+    _draw_meadow_btn(f"SOUND: {'ON' if settings['sound'] else 'OFF'}", pygame.Rect(cx - bw // 2, 182, bw, bh), bg=(96, 168, 42))
+    _draw_meadow_btn(f"SPEED: {settings['speed']}", pygame.Rect(cx - bw // 2, 266, bw, bh), bg=(68, 154, 198))
+    _draw_meadow_btn("BACK", pygame.Rect(cx - 120, 382, 240, 60), bg=(224, 82, 66))
     _present()
 
 
@@ -287,33 +286,36 @@ def _draw_pause():
     board_surf.blit(_pause_shade, (0, 0))
 
     cx = VIRTUAL_WIDTH // 2
-    t = title_font.render("PAUSED", True, (255, 250, 224))
-    board_surf.blit(t, t.get_rect(center=(cx, 108)))
+    t_sh = title_font.render("PAUSED", True, (255, 255, 255))
+    t = title_font.render("PAUSED", True, (52, 96, 26))
+    tr = t.get_rect(center=(cx, 108))
+    board_surf.blit(t_sh, tr.move(3, 3))
+    board_surf.blit(t, tr)
 
     menu_buttons.clear()
     bw, bh = 276, 58
-    _draw_meadow_btn("RESUME", pygame.Rect(cx - bw // 2, 186, bw, bh), bg=(112, 164, 34))
-    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 262, bw, bh), bg=(184, 150, 64), border=(78, 56, 18))
-    _draw_meadow_btn("MAIN MENU", pygame.Rect(cx - bw // 2, 338, bw, bh), bg=(104, 134, 62))
-    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 414, bw, bh), bg=(204, 68, 50), border=(84, 24, 18))
+    _draw_meadow_btn("RESUME", pygame.Rect(cx - bw // 2, 186, bw, bh), bg=(96, 168, 42))
+    _draw_meadow_btn("SETTINGS", pygame.Rect(cx - bw // 2, 262, bw, bh), bg=(68, 154, 198))
+    _draw_meadow_btn("MAIN MENU", pygame.Rect(cx - bw // 2, 338, bw, bh), bg=(244, 250, 224), border=(88, 148, 40), text_col=(52, 92, 26))
+    _draw_meadow_btn("QUIT", pygame.Rect(cx - bw // 2, 414, bw, bh), bg=(224, 82, 66))
     _present()
 
 
 def _draw_play():
     board_surf.fill(COLOR_VIRTUAL)
     main_game.draw_elements(board_surf)
-    # Crisp top-left pause pill
+    # Crisp light meadow pause pill
     rect = pygame.Rect(12, 12, 68, 36)
-    pygame.draw.rect(board_surf, (54, 78, 20), rect, 0, 12)
-    pygame.draw.rect(board_surf, (242, 244, 214), rect, 2, 12)
-    lbl = sub_font.render("II", True, (255, 255, 240))
+    pygame.draw.rect(board_surf, (246, 252, 232), rect, 0, 12)
+    pygame.draw.rect(board_surf, (88, 148, 40), rect, 2, 12)
+    lbl = sub_font.render("II", True, (52, 92, 26))
     board_surf.blit(lbl, lbl.get_rect(center=rect.center))
     menu_buttons.clear()
     menu_buttons['PAUSE_PILL'] = rect
     if main_game.is_game_over:
         cx = VIRTUAL_WIDTH // 2
-        _draw_meadow_btn("RETRY", pygame.Rect(cx - 128, VIRTUAL_HEIGHT // 2 + 68, 120, 52), bg=(112, 164, 34))
-        _draw_meadow_btn("MENU", pygame.Rect(cx + 8, VIRTUAL_HEIGHT // 2 + 68, 120, 52), bg=(184, 150, 64), border=(78, 56, 18))
+        _draw_meadow_btn("RETRY", pygame.Rect(cx - 128, VIRTUAL_HEIGHT // 2 + 68, 120, 52), bg=(96, 168, 42))
+        _draw_meadow_btn("MENU", pygame.Rect(cx + 8, VIRTUAL_HEIGHT // 2 + 68, 120, 52), bg=(68, 154, 198))
     _present()
 
 

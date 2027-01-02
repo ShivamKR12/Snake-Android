@@ -1,5 +1,9 @@
 # Changelog — `Snake-Android`
 
+## [2.3.0] - 2027-01-02
+- Brightened outer edge-to-edge meadow checkerboard & light sunlit overlays.
+- Replaced brownish-gold buttons and dark shades with crisp meadow-green, sky-teal, coral, and apple-red styling + standard red/white itch.io icon.
+
 All notable changes to this project are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versioning follows [Semantic Versioning](https://semver.org/).
 
